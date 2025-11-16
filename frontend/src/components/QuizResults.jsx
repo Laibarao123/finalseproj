@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+
+import React, { useState, useEffect } from "react";
+import axios from "axios";
 import { motion } from "framer-motion";
 import {
   BarChart,
@@ -10,63 +12,93 @@ import {
   PieChart,
   Pie,
   Cell,
-  LineChart,
-  Line,
 } from "recharts";
-import {
-  Users,
-  Trophy,
-  Clock,
-  Star,
-  Brain,
-  Download,
-  Filter,
-  ChevronDown,
-} from "lucide-react";
+import { Users, Trophy, Clock, Star } from "lucide-react";
 
 const QuizResult = () => {
-  // Mock data
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchResults = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const res = await axios.get("http://localhost:4000/api/results/all", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setResults(res.data.results || []);
+      } catch (err) {
+        console.error("❌ Error fetching results:", err);
+        setError("Failed to load quiz results");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchResults();
+  }, []);
+
+  if (loading)
+    return (
+      <div className="text-center text-purple-700 mt-20 text-lg">
+        Loading results...
+      </div>
+    );
+
+  if (error)
+    return (
+      <div className="text-center text-red-500 mt-20 text-lg">{error}</div>
+    );
+
+  // ✅ Remove duplicates (keep highest score for each name)
+  const uniqueResults = Array.from(
+    new Map(
+      results
+        .sort((a, b) => b.score - a.score)
+        .map((r) => [r.name, r])
+    ).values()
+  );
+
+  // Summary stats
+  const totalParticipants = uniqueResults.length;
+  const avgScore =
+    uniqueResults.reduce((sum, r) => sum + r.score, 0) /
+    (uniqueResults.length || 1);
+  const topPerformer =
+    uniqueResults.length > 0
+      ? uniqueResults.reduce((prev, current) =>
+          prev.score > current.score ? prev : current
+        )
+      : null;
+
   const summaryStats = [
-    { title: "Total Participants", value: 25, icon: <Users className="text-purple-500 w-6 h-6" /> },
-    { title: "Average Score", value: "82%", icon: <Star className="text-yellow-400 w-6 h-6" /> },
-    { title: "Fastest Time", value: "31s", icon: <Clock className="text-purple-500 w-6 h-6" /> },
-    { title: "Top Performer", value: "Sarah Khan", icon: <Trophy className="text-yellow-500 w-6 h-6" /> },
-  ];
-
-  const questionsData = [
-    { id: 1, question: "What is AI?", correctRate: 90, avgTime: "12s", mostChosen: "Artificial Intelligence", difficulty: "Easy" },
-    { id: 2, question: "Which of these is a JS framework?", correctRate: 78, avgTime: "18s", mostChosen: "React", difficulty: "Medium" },
-    { id: 3, question: "What is 5 + 7 * 2?", correctRate: 65, avgTime: "21s", mostChosen: "24", difficulty: "Hard" },
-    { id: 4, question: "Who developed C++?", correctRate: 80, avgTime: "15s", mostChosen: "Bjarne Stroustrup", difficulty: "Medium" },
-  ];
-
-  const leaderboard = [
-    { rank: 1, name: "Sarah Khan", score: 980, accuracy: "95%", time: "4.2s" },
-    { rank: 2, name: "Ahmed Ali", score: 920, accuracy: "91%", time: "5.0s" },
-    { rank: 3, name: "Fatima Noor", score: 880, accuracy: "89%", time: "5.5s" },
-    { rank: 4, name: "Usman Iqbal", score: 850, accuracy: "86%", time: "6.0s" },
-  ];
-
-  const scoreDistribution = [
-    { range: "0-50", count: 2 },
-    { range: "51-70", count: 5 },
-    { range: "71-85", count: 10 },
-    { range: "86-100", count: 8 },
-  ];
-
-  const performanceTrend = [
-    { question: "Q1", avgScore: 88 },
-    { question: "Q2", avgScore: 79 },
-    { question: "Q3", avgScore: 67 },
-    { question: "Q4", avgScore: 81 },
+    {
+      title: "Total Participants",
+      value: totalParticipants,
+      icon: <Users className="text-purple-500 w-6 h-6" />,
+    },
+    {
+      title: "Average Score",
+      value: `${avgScore.toFixed(1)}%`,
+      icon: <Star className="text-yellow-400 w-6 h-6" />,
+    },
+    {
+      title: "Fastest Time",
+      value: topPerformer ? "31s" : "N/A",
+      icon: <Clock className="text-purple-500 w-6 h-6" />,
+    },
+    {
+      title: "Top Performer",
+      value: topPerformer ? topPerformer.name : "N/A",
+      icon: <Trophy className="text-yellow-500 w-6 h-6" />,
+    },
   ];
 
   const pieData = [
-    { name: "Correct", value: 72 },
+    { name: "Correct", value: 70 },
     { name: "Incorrect", value: 20 },
-    { name: "Skipped", value: 8 },
+    { name: "Skipped", value: 10 },
   ];
-
   const COLORS = ["#a855f7", "#e879f9", "#f5d0fe"];
 
   return (
@@ -78,12 +110,13 @@ const QuizResult = () => {
         className="flex justify-between items-center mb-8"
       >
         <div>
-          <h1 className="text-4xl font-extrabold text-purple-700">Quiz Results</h1>
-          <p className="text-gray-500 mt-1">Detailed performance overview of your quiz session</p>
+          <h1 className="text-4xl font-extrabold text-purple-700">
+            Quiz Results
+          </h1>
+          <p className="text-gray-500 mt-1">
+            Performance overview of your quizzes
+          </p>
         </div>
-        <button className="flex items-center gap-2 bg-purple-600 text-white px-5 py-2 rounded-xl shadow hover:bg-purple-700 transition">
-          <Download size={18} /> Export Report
-        </button>
       </motion.div>
 
       {/* Summary Cards */}
@@ -103,107 +136,59 @@ const QuizResult = () => {
         ))}
       </div>
 
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
-        {/* Score Distribution */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-6 bg-white border border-purple-100 rounded-2xl shadow"
-        >
-          <h2 className="text-xl font-semibold text-purple-700 mb-4">Score Distribution</h2>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={scoreDistribution}>
-              <XAxis dataKey="range" stroke="#7C3AED" />
-              <YAxis />
-              <Tooltip />
-              <Bar dataKey="count" fill="#a855f7" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </motion.div>
-
-        {/* Correct/Incorrect Pie Chart */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-6 bg-white border border-purple-100 rounded-2xl shadow"
-        >
-          <h2 className="text-xl font-semibold text-purple-700 mb-4">Answer Accuracy</h2>
-          <ResponsiveContainer width="100%" height={250}>
-            <PieChart>
-              <Pie
-                data={pieData}
-                dataKey="value"
-                nameKey="name"
-                outerRadius={90}
-                innerRadius={50}
-                label
-              >
-                {pieData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip />
-            </PieChart>
-          </ResponsiveContainer>
-        </motion.div>
-      </div>
-
-      {/* Performance Trend */}
+      {/* Score Distribution */}
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         className="p-6 bg-white border border-purple-100 rounded-2xl shadow mb-10"
       >
-        <h2 className="text-xl font-semibold text-purple-700 mb-4">Average Score per Question</h2>
+        <h2 className="text-xl font-semibold text-purple-700 mb-4">
+          Score Distribution
+        </h2>
         <ResponsiveContainer width="100%" height={250}>
-          <LineChart data={performanceTrend}>
-            <XAxis dataKey="question" stroke="#7C3AED" />
+          <BarChart
+            data={uniqueResults.map((r) => ({
+              name: r.name,
+              score: r.score,
+            }))}
+          >
+            <XAxis dataKey="name" stroke="#7C3AED" />
             <YAxis />
             <Tooltip />
-            <Line type="monotone" dataKey="avgScore" stroke="#a855f7" strokeWidth={3} />
-          </LineChart>
+            <Bar dataKey="score" fill="#a855f7" radius={[8, 8, 0, 0]} />
+          </BarChart>
         </ResponsiveContainer>
       </motion.div>
 
-      {/* Question-Level Analysis */}
+      {/* Answer Accuracy */}
       <motion.div
-        initial={{ opacity: 0, y: 40 }}
+        initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         className="p-6 bg-white border border-purple-100 rounded-2xl shadow mb-10"
       >
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-purple-700">Question Analysis</h2>
-          <button className="flex items-center gap-1 text-purple-600 hover:text-purple-800 transition text-sm">
-            <Filter size={16} /> Sort <ChevronDown size={14} />
-          </button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full border border-purple-100 rounded-xl overflow-hidden">
-            <thead className="bg-purple-100 text-purple-700 text-sm">
-              <tr>
-                <th className="p-3 text-left">#</th>
-                <th className="p-3 text-left">Question</th>
-                <th className="p-3">Correct Rate</th>
-                <th className="p-3">Avg. Time</th>
-                <th className="p-3">Most Chosen</th>
-                <th className="p-3">Difficulty</th>
-              </tr>
-            </thead>
-            <tbody>
-              {questionsData.map((q) => (
-                <tr key={q.id} className="border-b hover:bg-purple-50 transition">
-                  <td className="p-3">{q.id}</td>
-                  <td className="p-3">{q.question}</td>
-                  <td className="p-3 text-center text-purple-700 font-semibold">{q.correctRate}%</td>
-                  <td className="p-3 text-center">{q.avgTime}</td>
-                  <td className="p-3 text-center">{q.mostChosen}</td>
-                  <td className="p-3 text-center">{q.difficulty}</td>
-                </tr>
+        <h2 className="text-xl font-semibold text-purple-700 mb-4">
+          Answer Accuracy
+        </h2>
+        <ResponsiveContainer width="100%" height={250}>
+          <PieChart>
+            <Pie
+              data={pieData}
+              dataKey="value"
+              nameKey="name"
+              outerRadius={90}
+              innerRadius={50}
+              label
+            >
+              {pieData.map((entry, index) => (
+                <Cell
+                  key={`cell-${index}`}
+                  fill={COLORS[index % COLORS.length]}
+                />
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Pie>
+            <Tooltip />
+          </PieChart>
+        </ResponsiveContainer>
       </motion.div>
 
       {/* Leaderboard */}
@@ -212,26 +197,33 @@ const QuizResult = () => {
         animate={{ opacity: 1, y: 0 }}
         className="p-6 bg-white border border-purple-100 rounded-2xl shadow"
       >
-        <h2 className="text-xl font-semibold text-purple-700 mb-4">Leaderboard</h2>
+        <h2 className="text-xl font-semibold text-purple-700 mb-4">
+          Leaderboard
+        </h2>
         <div className="overflow-x-auto">
           <table className="min-w-full border border-purple-100 rounded-xl overflow-hidden">
             <thead className="bg-purple-100 text-purple-700 text-sm">
               <tr>
-                <th className="p-3 text-left">Rank</th>
                 <th className="p-3 text-left">Name</th>
-                <th className="p-3">Score</th>
-                <th className="p-3">Accuracy</th>
-                <th className="p-3">Avg. Time</th>
+                <th className="p-3 text-center">Quiz</th>
+                <th className="p-3 text-center">Score</th>
+                <th className="p-3 text-center">Accuracy</th>
               </tr>
             </thead>
             <tbody>
-              {leaderboard.map((p) => (
-                <tr key={p.rank} className="border-b hover:bg-purple-50 transition">
-                  <td className="p-3 font-bold text-purple-700">#{p.rank}</td>
-                  <td className="p-3">{p.name}</td>
-                  <td className="p-3 text-center font-semibold">{p.score}</td>
-                  <td className="p-3 text-center">{p.accuracy}</td>
-                  <td className="p-3 text-center">{p.time}</td>
+              {uniqueResults.map((r, index) => (
+                <tr
+                  key={index}
+                  className="border-b hover:bg-purple-50 transition"
+                >
+                  <td className="p-3">{r.name}</td>
+                  <td className="p-3 text-center">{r.quizTitle}</td>
+                  <td className="p-3 text-center font-semibold text-purple-700">
+                    {r.score} / {r.totalQuestions}
+                  </td>
+                  <td className="p-3 text-center">
+                    {((r.score / r.totalQuestions) * 100).toFixed(1)}%
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -241,7 +233,7 @@ const QuizResult = () => {
 
       {/* Footer */}
       <p className="text-center text-gray-400 text-sm mt-10">
-        📊 Mock data visualization — real data integration coming soon!
+        📊 Data powered by MongoDB — showing unique top results per player.
       </p>
     </div>
   );

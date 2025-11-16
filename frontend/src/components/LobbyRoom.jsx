@@ -1,40 +1,42 @@
+
+
 // import React, { useEffect, useState } from "react";
 // import { useLocation, useNavigate } from "react-router-dom";
+// import axios from "axios";
 // import { ArrowLeft, Copy, Users, Send, Trash2, PlayCircle } from "lucide-react";
 
 // const LobbyRoom = () => {
 //   const navigate = useNavigate();
 //   const { state } = useLocation();
-//   const { roomCode, selectedQuiz } = state || {};
+//   const { roomCode, selectedQuiz, hostId, userId } = state || {};
 
-//   const [players, setPlayers] = useState([
-//     { id: 1, name: "Laiba (Host)", ready: true, isHost: true },
-//     { id: 2, name: "Muneeba", ready: false },
-//     { id: 3, name: "Shafia", ready: true },
-//   ]);
+//   const [players, setPlayers] = useState([]);
 //   const [messages, setMessages] = useState([
 //     { user: "System", text: "Welcome to the quiz lobby!" },
 //   ]);
 //   const [chatInput, setChatInput] = useState("");
+//   const [isStarted, setIsStarted] = useState(false);
 
 //   const maxPlayers = 10;
-//   const isHost = true; // assume current user is host for now
+//   const isHost = hostId === userId;
 
-//   // ✅ Simulate new players joining every few seconds (for demo)
+//   // ✅ Poll room status every 5s to check if started
 //   useEffect(() => {
-//     const fakeJoin = setInterval(() => {
-//       if (players.length < maxPlayers) {
-//         const newPlayer = {
-//           id: players.length + 1,
-//           name: `Player ${players.length + 1}`,
-//           ready: Math.random() > 0.5,
-//         };
-//         setPlayers((prev) => [...prev, newPlayer]);
+//     const fetchRoomStatus = async () => {
+//       try {
+//         const res = await axios.get(`http://localhost:4000/api/rooms/${roomCode}`);
+//         if (res.data?.room?.isStarted) {
+//           setIsStarted(true);
+//           navigate(`/quizRoomPlayerView/${data.room.quiz._id}`, { state: { room:data.room, selectedQuiz } });
+//         }
+//       } catch (err) {
+//         console.error("Error checking room status:", err);
 //       }
-//     }, 6000);
+//     };
 
-//     return () => clearInterval(fakeJoin);
-//   }, [players]);
+//     const interval = setInterval(fetchRoomStatus, 5000);
+//     return () => clearInterval(interval);
+//   }, [roomCode, navigate, selectedQuiz]);
 
 //   // ✅ Copy room code
 //   const handleCopy = () => {
@@ -49,18 +51,21 @@
 //     setChatInput("");
 //   };
 
-//   // ✅ Remove player (host only)
-//   const handleRemove = (id) => {
-//     setPlayers(players.filter((p) => p.id !== id));
-//   };
-
-//   // ✅ Start quiz
-//   const handleStartQuiz = () => {
-//     if (players.length < 2) {
-//       alert("At least 2 players are needed to start the quiz.");
-//       return;
+//   // ✅ Host starts quiz (no restriction on player count)
+//   const handleStartQuiz = async () => {
+//     try {
+//       const res = await axios.get(`http://localhost:4000/api/rooms/start/${roomCode}`);
+//       if (res.data.success) {
+//         alert("Quiz started!");
+//         setIsStarted(true);
+//         navigate(`/quizRoomPlayerView/${data.room.quiz._id}`, { state: { room:data.room } });
+//       } else {
+//         alert(res.data.message || "Failed to start quiz");
+//       }
+//     } catch (error) {
+//       console.error("Error starting quiz:", error);
+//       alert("Failed to start quiz.");
 //     }
-//     navigate("/StartQuizRoom", { state: { roomCode, selectedQuiz, players } });
 //   };
 
 //   return (
@@ -108,43 +113,6 @@
 //               {players.length}/{maxPlayers} Players
 //             </span>
 //           </div>
-//         </div>
-//       </div>
-
-//       {/* PLAYERS LIST */}
-//       <div className="max-w-5xl mx-auto bg-white rounded-3xl p-8 shadow-lg border border-purple-100 mb-10">
-//         <h3 className="text-2xl font-semibold text-purple-700 mb-6">
-//           Players in Room
-//         </h3>
-
-//         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-//           {players.map((player) => (
-//             <div
-//               key={player.id}
-//               className="p-5 rounded-2xl border border-purple-100 bg-purple-50 flex items-center justify-between"
-//             >
-//               <div>
-//                 <p className="text-lg font-medium text-purple-800">
-//                   {player.name}
-//                 </p>
-//                 <p
-//                   className={`text-sm font-semibold ${
-//                     player.ready ? "text-green-600" : "text-yellow-600"
-//                   }`}
-//                 >
-//                   {player.ready ? "Ready" : "Not Ready"}
-//                 </p>
-//               </div>
-//               {isHost && !player.isHost && (
-//                 <button
-//                   onClick={() => handleRemove(player.id)}
-//                   className="p-2 rounded-full bg-white border border-purple-200 hover:bg-purple-100"
-//                 >
-//                   <Trash2 size={18} className="text-purple-600" />
-//                 </button>
-//               )}
-//             </div>
-//           ))}
 //         </div>
 //       </div>
 
@@ -214,10 +182,43 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Copy, Users, Send, Trash2, PlayCircle } from "lucide-react";
+import { ArrowLeft, Copy, Users, Send, PlayCircle } from "lucide-react";
 
 const LobbyRoom = () => {
   const navigate = useNavigate();
@@ -225,23 +226,24 @@ const LobbyRoom = () => {
   const { roomCode, selectedQuiz, hostId, userId } = state || {};
 
   const [players, setPlayers] = useState([]);
-  const [messages, setMessages] = useState([
-    { user: "System", text: "Welcome to the quiz lobby!" },
-  ]);
+  const [messages, setMessages] = useState([{ user: "System", text: "Welcome to the quiz lobby!" }]);
   const [chatInput, setChatInput] = useState("");
   const [isStarted, setIsStarted] = useState(false);
 
   const maxPlayers = 10;
   const isHost = hostId === userId;
 
-  // ✅ Poll room status every 5s to check if started
+  // Poll room status every 5s to check if started
   useEffect(() => {
     const fetchRoomStatus = async () => {
       try {
         const res = await axios.get(`http://localhost:4000/api/rooms/${roomCode}`);
         if (res.data?.room?.isStarted) {
           setIsStarted(true);
-          navigate(`/quizRoomPlayerView/${roomCode}`, { state: { roomCode, selectedQuiz } });
+          navigate(`/quizRoomPlayerView/${res.data.room.quiz._id}`, { state: { room: res.data.room, selectedQuiz } });
+        } else {
+          // Update participants list
+          setPlayers(res.data.room.participants || []);
         }
       } catch (err) {
         console.error("Error checking room status:", err);
@@ -249,30 +251,34 @@ const LobbyRoom = () => {
     };
 
     const interval = setInterval(fetchRoomStatus, 5000);
+    fetchRoomStatus(); // Fetch immediately
     return () => clearInterval(interval);
   }, [roomCode, navigate, selectedQuiz]);
 
-  // ✅ Copy room code
+  // Copy room code to clipboard
   const handleCopy = () => {
     navigator.clipboard.writeText(roomCode);
     alert("Room code copied!");
   };
 
-  // ✅ Send chat message
+  // Send chat message
   const handleSendMessage = () => {
     if (chatInput.trim() === "") return;
     setMessages([...messages, { user: "You", text: chatInput }]);
     setChatInput("");
   };
 
-  // ✅ Host starts quiz (no restriction on player count)
+  // Host starts quiz
   const handleStartQuiz = async () => {
     try {
       const res = await axios.get(`http://localhost:4000/api/rooms/start/${roomCode}`);
       if (res.data.success) {
         alert("Quiz started!");
+
+        // Fetch updated room to get quiz ID
+        const updatedRoom = await axios.get(`http://localhost:4000/api/rooms/${roomCode}`);
         setIsStarted(true);
-        navigate(`/quizRoomPlayerView/${roomCode}`, { state: { roomCode, selectedQuiz } });
+        navigate(`/quizRoomPlayerView/${updatedRoom.data.room.quiz._id}`, { state: { room: updatedRoom.data.room } });
       } else {
         alert(res.data.message || "Failed to start quiz");
       }
@@ -385,4 +391,3 @@ const LobbyRoom = () => {
 };
 
 export default LobbyRoom;
-

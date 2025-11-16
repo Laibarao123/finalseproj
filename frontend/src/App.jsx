@@ -28,7 +28,8 @@ import Forgetpass from "./components/Forgetpass";
 import AdminLogin from "./components/Adminlogin";
 import Achievements from "./components/Achievements";
 import Admindashbord from "./components/Admindashbord";
-import ActivityLogs from "./components/ActivityLogs"
+import PlayerFeedback from "./components/PlayerFeedback";
+import ActivityLogs from "./components/ActivityLogs";
 import Features from "./components/Features";
 import { ActivitySquare, Contact, ImageOff, Import } from "lucide-react";
 import FeedbackCenter from "./components/FeedbackCenter";
@@ -45,7 +46,10 @@ import HostProfile from "./components/HostProfile";
 import ProfileCustomization from "./components/ProfileCustomization";
 import ReportsDashboard from "./components/ReportsDashboard";
 import LeaderboardManagement from "./components/LeaderboardManagement";
-
+import AnnouncementHost from "./components/AnnouncementHost";
+import PlayerNotifications from "./components/PlayerNotifications";
+import ExportCenter from "./components/ExportCenter";
+import ThemeCustomizer from "./components/ThemeCustomizer";
 const App = () => {
   return (
     <Routes>
@@ -53,12 +57,18 @@ const App = () => {
       <Route path="/auth" element={<Auth />} />
       
 
+      <Route path="/announcementHost" element={<AnnouncementHost />} />
+      
+      <Route path="/themeCustomizer" element={<ThemeCustomizer />} />
+      
 
       <Route path="/leaderboardManagement" element={<LeaderboardManagement/>} />
       <Route path="/quizHistoryPlayer" element={<QuizHistoryPlayer/>} />
       <Route path="/profileCustomization" element={<ProfileCustomization/>} />
       <Route path="/inviteParticipants" element={<InviteParticipants/>} />
       <Route path="/quizResults" element={<QuizResults/>} />
+      
+      <Route path="/playerFeedback" element={<PlayerFeedback/>} />
       <Route path="/reportsDashboard" element={<ReportsDashboard/>} />
       <Route path="/hostProfile" element={<HostProfile/>} />
       <Route path="/announcementManager" element={<AnnouncementManager/>} />
@@ -68,6 +78,8 @@ const App = () => {
 
       <Route path="/leaderboard" element={<Leaderboard/>} />
 
+
+      <Route path="/playerNotifications" element={<PlayerNotifications/>} />
 
       <Route path="/joinQuiz" element={<JoinQuiz/>} />
 
@@ -138,6 +150,10 @@ const App = () => {
       
       
       <Route path="/leaderbord" element={<Leaderbord/>} />
+      
+      
+      <Route path="/exportCenter" element={<ExportCenter/>} />
+      
     </Routes>
   );
 };

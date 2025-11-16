@@ -15,23 +15,28 @@ import {
   FileText,
   Archive,
   User,
+  AnnoyedIcon,
+  Home,
 } from "lucide-react";
 
 
 const sidebarItems = [
+  
+  { title: "Host Dashboard", icon: <Home />, path: "/HostDashboardLayout" },
   { title: "Create Quiz", icon: <PlusCircle />, path: "/CreateQuiz" },
   { title: "Manage Questions", icon: <List />, path: "/QuestionManager" },
   { title: "Create Quiz Room", icon: <PlayCircle />, path: "/CreateQuizRoom" },
-  { title: "Leaderboard Management", icon: <Award />, path: "/LeaderboardManagement" },
+  
   { title: "Live Quiz Analytics", icon: <BarChart2 />, path: "/LiveQuizAnalytics" },
-  { title: "Quiz Template Manager", icon: <FileText />, path: "/QuizTemplateManager" },
+    { title: "Quiz Results", icon: <BarChart2 />, path: "/QuizResults" },
+  { title: "Leaderboard Management", icon: <Award />, path: "/LeaderboardManagement" },
+  // { title: "Quiz Template Manager", icon: <FileText />, path: "/QuizTemplateManager" },
   { title: "Invite Participants", icon: <Users />, path: "/InviteParticipants" },
-  { title: "Quiz Results", icon: <BarChart2 />, path: "/QuizResults" },
-  { title: "Notification Manager", icon: <Bell />, path: "/HostNotificationManager" },
-  { title: "Reports Dashboard", icon: <BarChart2 />, path: "/ReportsDashboard" },
-  { title: "Host Profile", icon: <User />, path: "/HostProfile" },
+
+  {title:"Announcements Section", icon:<AnnoyedIcon/>, path:"/AnnouncementHost"},
   
 
+  { title: "Notification Manager", icon: <Bell />, path: "/HostNotificationManager" },
 ];
 
 const HostDashboardLayout = ({ children }) => {

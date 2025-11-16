@@ -1,4 +1,3 @@
-// 📁 src/components/ContentModeration.jsx
 import React, { useState, useEffect } from "react";
 import { Check, X, AlertCircle } from "lucide-react";
 

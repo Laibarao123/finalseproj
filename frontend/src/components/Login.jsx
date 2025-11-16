@@ -1,7 +1,7 @@
 
-
 // import React, { useState } from "react";
 // import { useNavigate } from "react-router-dom";
+// import axios from "axios"; // ✅ Import Axios
 
 // const Login = () => {
 //   const navigate = useNavigate();
@@ -11,46 +11,49 @@
 //     password: "",
 //   });
 
-//   const [error, setError] = useState("");
-//   const [success, setSuccess] = useState("");
+//   const [message, setMessage] = useState({ type: "", text: "" });
 
 //   const handleChange = (e) => {
 //     setFormData({ ...formData, [e.target.name]: e.target.value });
 //   };
 
-//   const handleSubmit = (e) => {
+//   const handleSubmit = async (e) => {
 //     e.preventDefault();
-//     setError("");
-//     setSuccess("");
+//     setMessage({ type: "", text: "" });
 
 //     const { email, password } = formData;
 
-//     // Validation
+//     // ✅ Basic validation
 //     if (!email || !password) {
-//       setError("All fields are required!");
+//       setMessage({ type: "error", text: "All fields are required!" });
 //       return;
 //     }
 
-//     const users = JSON.parse(localStorage.getItem("users")) || [];
-//     const user = users.find(
-//       (u) => u.email.toLowerCase() === email.trim().toLowerCase()
-//     );
+//     try {
+//       // ✅ Send login request to backend
+//       const response = await axios.post("http://localhost:4000/api/auth/login", {
+//         email,
+//         password,
+//       });
 
-//     if (!user) {
-//       setError("No user found with this email!");
-//       return;
+//       if (response.data.success) {
+//         setMessage({ type: "success", text: "Login successful! Redirecting..." });
+
+//         // ✅ Save token + user info (optional)
+//         localStorage.setItem("token", response.data.token);
+//         localStorage.setItem("currentUser", JSON.stringify(response.data.user));
+
+//         // ✅ Redirect after short delay
+//         setTimeout(() => navigate("/"), 1500);
+//       } else {
+//         setMessage({ type: "error", text: response.data.message });
+//       }
+//     } catch (error) {
+//       console.error("Login error:", error);
+//       const errorMsg =
+//         error.response?.data?.message || "Server error. Please try again.";
+//       setMessage({ type: "error", text: errorMsg });
 //     }
-
-//     if (user.password !== password) {
-//       setError("Incorrect password!");
-//       return;
-//     }
-
-//     // Save logged-in user in localStorage (optional)
-//     localStorage.setItem("currentUser", JSON.stringify(user));
-
-//     setSuccess("Login successful! Redirecting...");
-//     setTimeout(() => navigate("/"), 1500); // redirect to dashboard or home
 //   };
 
 //   return (
@@ -63,8 +66,18 @@
 //           Enter your credentials to continue
 //         </p>
 
-//         {error && <p className="bg-red-100 text-red-700 p-2 rounded mb-3">{error}</p>}
-//         {success && <p className="bg-green-100 text-green-700 p-2 rounded mb-3">{success}</p>}
+//         {/* ✅ Message (error/success) */}
+//         {message.text && (
+//           <p
+//             className={`p-2 rounded mb-3 ${
+//               message.type === "error"
+//                 ? "bg-red-100 text-red-700"
+//                 : "bg-green-100 text-green-700"
+//             }`}
+//           >
+//             {message.text}
+//           </p>
+//         )}
 
 //         <form onSubmit={handleSubmit} className="space-y-4">
 //           <input
@@ -110,11 +123,9 @@
 // };
 
 // export default Login;
-
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios"; // ✅ Import Axios
+import axios from "axios";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -156,8 +167,17 @@ const Login = () => {
         localStorage.setItem("token", response.data.token);
         localStorage.setItem("currentUser", JSON.stringify(response.data.user));
 
-        // ✅ Redirect after short delay
-        setTimeout(() => navigate("/"), 1500);
+        // ✅ Role-based redirect
+        const role = response.data.user.role;
+        setTimeout(() => {
+          if (role === "admin") {
+            navigate("/admindashbord");
+          } else if (role === "host") {
+            navigate("/host");
+          } else {
+            navigate("/");
+          }
+        }, 1500);
       } else {
         setMessage({ type: "error", text: response.data.message });
       }

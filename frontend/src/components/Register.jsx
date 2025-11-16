@@ -2,9 +2,12 @@
 
 // import React, { useState } from "react";
 // import { useNavigate } from "react-router-dom";
+// import axios from "axios"; // ✅ Import Axios
 
 // const Register = () => {
 //   const navigate = useNavigate();
+
+//   // Form state
 //   const [formData, setFormData] = useState({
 //     name: "",
 //     email: "",
@@ -12,21 +15,22 @@
 //     confirmPassword: "",
 //   });
 
+//   // Message state (success/error)
 //   const [message, setMessage] = useState({ type: "", text: "" });
 
-//   // Handle input changes
+//   // Handle input change
 //   const handleChange = (e) => {
 //     setFormData({ ...formData, [e.target.name]: e.target.value });
 //   };
 
-//   // Handle registration
-//   const handleSubmit = (e) => {
+//   // Handle form submission
+//   const handleSubmit = async (e) => {
 //     e.preventDefault();
 //     setMessage({ type: "", text: "" });
 
 //     const { name, email, password, confirmPassword } = formData;
 
-//     // Basic validation
+//     // ✅ Basic validation (frontend)
 //     if (!name || !email || !password || !confirmPassword) {
 //       setMessage({ type: "error", text: "All fields are required!" });
 //       return;
@@ -34,7 +38,7 @@
 
 //     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 //     if (!emailRegex.test(email)) {
-//       setMessage({ type: "error", text: "Please enter a valid email address!" });
+//       setMessage({ type: "error", text: "Please enter a valid email!" });
 //       return;
 //     }
 
@@ -51,48 +55,35 @@
 //       return;
 //     }
 
-//     // Get existing users from localStorage safely
-//     let users = [];
 //     try {
-//       const storedUsers = JSON.parse(localStorage.getItem("users"));
-//       if (Array.isArray(storedUsers)) {
-//         users = storedUsers;
+//       // ✅ Send registration data to backend
+//       const response = await axios.post("http://localhost:4000/api/auth/register", {
+//         name,
+//         email,
+//         password,
+//         confirmPassword,
+//       });
+
+//       if (response.data.success) {
+//         setMessage({ type: "success", text: "Registration successful! Redirecting..." });
+
+//         // Optional: store token if needed
+//         localStorage.setItem("token", response.data.token);
+
+//         // Clear form
+//         setFormData({ name: "", email: "", password: "", confirmPassword: "" });
+
+//         // Redirect to login after a short delay
+//         setTimeout(() => navigate("/login"), 2000);
 //       } else {
-//         // Clear invalid data
-//         localStorage.removeItem("users");
+//         setMessage({ type: "error", text: response.data.message });
 //       }
 //     } catch (error) {
-//       localStorage.removeItem("users");
-//       users = [];
+//       console.error("Registration error:", error);
+//       const errorMsg =
+//         error.response?.data?.message || "Server error. Please try again.";
+//       setMessage({ type: "error", text: errorMsg });
 //     }
-
-//     // Check if email already exists
-//     const userExists = users.some(
-//       (user) => user.email.toLowerCase() === email.trim().toLowerCase()
-//     );
-
-//     if (userExists) {
-//       setMessage({ type: "error", text: "A user with this email already exists!" });
-//       return;
-//     }
-
-//     // Create new user
-//     const newUser = {
-//       name: name.trim(),
-//       email: email.trim().toLowerCase(),
-//       password,
-//     };
-
-//     // Save to localStorage
-//     users.push(newUser);
-//     localStorage.setItem("users", JSON.stringify(users));
-
-//     // Success message
-//     setMessage({ type: "success", text: "Registration successful! Redirecting..." });
-//     setFormData({ name: "", email: "", password: "", confirmPassword: "" });
-
-//     // Redirect after delay
-//     setTimeout(() => navigate("/login"), 2000);
 //   };
 
 //   return (
@@ -105,7 +96,7 @@
 //           Join QuizArena and start competing!
 //         </p>
 
-//         {/* Error or Success message */}
+//         {/* ✅ Error or success message */}
 //         {message.text && (
 //           <p
 //             className={`p-2 rounded mb-3 ${
@@ -178,10 +169,9 @@
 // };
 
 // export default Register;
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios"; // ✅ Import Axios
+import axios from "axios";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -192,6 +182,7 @@ const Register = () => {
     email: "",
     password: "",
     confirmPassword: "",
+    role: "",
   });
 
   // Message state (success/error)
@@ -207,10 +198,10 @@ const Register = () => {
     e.preventDefault();
     setMessage({ type: "", text: "" });
 
-    const { name, email, password, confirmPassword } = formData;
+    const { name, email, password, confirmPassword, role } = formData;
 
     // ✅ Basic validation (frontend)
-    if (!name || !email || !password || !confirmPassword) {
+    if (!name || !email || !password || !confirmPassword || !role) {
       setMessage({ type: "error", text: "All fields are required!" });
       return;
     }
@@ -241,6 +232,7 @@ const Register = () => {
         email,
         password,
         confirmPassword,
+        role,
       });
 
       if (response.data.success) {
@@ -250,7 +242,7 @@ const Register = () => {
         localStorage.setItem("token", response.data.token);
 
         // Clear form
-        setFormData({ name: "", email: "", password: "", confirmPassword: "" });
+        setFormData({ name: "", email: "", password: "", confirmPassword: "", role: "" });
 
         // Redirect to login after a short delay
         setTimeout(() => navigate("/login"), 2000);
@@ -321,6 +313,19 @@ const Register = () => {
             onChange={handleChange}
             className="w-full p-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
           />
+
+          {/* ✅ Role Dropdown */}
+          <select
+            name="role"
+            value={formData.role}
+            onChange={handleChange}
+            className="w-full p-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-purple-500"
+          >
+            <option value="">Select Role</option>
+            <option value="admin">Admin</option>
+            <option value="host">Host</option>
+            <option value="player">Player</option>
+          </select>
 
           <button
             type="submit"

@@ -1,122 +1,88 @@
 import React from "react";
-import { Users, FileText, Settings, Home, LogOut } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  Home,
+  Users,
+  Megaphone,
+  Activity,
+  ShieldCheck,
+  Download,
+  Briefcase,
+  MessageSquare,
+  Settings,
+  BarChart2,
+  BarChart3,
+  FileText,
+  ClipboardList,
+} from "lucide-react";
+import ReportsDashboard from "./ReportsDashboard";
 
-       import { Link } from "react-router-dom";
-import SystemMonitor from "./SystemMonitor";
+const sidebarItems = [
+  { name: "Dashboard", icon: <Home />, path: "/admindashbord" },
+  { name: "User Management", icon: <Users />, path: "/UserManagement" },
+  { name: "Announcement Manager", icon: <Megaphone />, path: "/AnnouncementManager" },
+    { name: "Reports Dashboard", icon: <BarChart3 />, path: "/ReportsDashboard" },
+  { name: "Activity Logs", icon: <Activity />, path: "/ActivityLogs" },
+  { name: "Content Moderation", icon: <ShieldCheck />, path: "/ContentModeration" },
+  { name: "Role Management", icon: <Briefcase />, path: "/RoleManagement" },
+  { name: "Feedback Center", icon: <MessageSquare />, path: "/FeedbackCenter" },
 
-const AdminDashboard = () => {
+  { name: "Export Center", icon: <Download size={20} />, path: "/ExportCenter" },  
+  { name: "Settings", icon: <Settings />, path: "/Settings" },
+];
+
+const AdminDashboardLayout = ({ children }) => {
+  const location = useLocation();
+
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex min-h-screen bg-gray-50">
       {/* Sidebar */}
-      <div className="w-64 bg-purple-800 text-white flex flex-col">
-        <div className="p-6 text-center font-bold text-xl border-b border-purple-700">
-          Admin Panel
+      <aside className="w-64 bg-purple-800 text-white flex flex-col shadow-lg">
+        {/* Sidebar Header */}
+        <div className="text-center py-6 font-bold text-2xl tracking-wide border-b border-white/20 bg-gradient-to-b from-purple-900 to-purple-800">
+          Quiz Arena Admin
         </div>
-        <nav className="flex-1 p-4 space-y-3">
-          <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full">
-            <Home size={20} /> Dashboard
-          </button>
 
-
-<Link to="/AnnouncementManager" className="w-full">
-  <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full text-white transition">
-    <FileText size={20} /> Announcemnet Manager
-  </button>
-</Link>
-
-<Link to="/ContentModeration" className="w-full">
-  <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full text-white transition">
-    <FileText size={20} /> Content Moderation
-  </button>
-</Link>
-
-
-<Link to="/RoleManagement" className="w-full">
-  <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full text-white transition">
-    <FileText size={20} /> Role Management
-  </button>
-</Link>
-
-
-<Link to="/NotificationsManager" className="w-full">
-  <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full text-white transition">
-    <FileText size={20} /> Notification Manager
-  </button>
-</Link>
-
-
-<Link to="/FeedbackCenter" className="w-full">
-  <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full text-white transition">
-    <FileText size={20} /> FeedBack Center
-  </button>
-</Link>
-
-<Link to="/ActivityLogs" className="w-full">
-  <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full text-white transition">
-    <FileText size={20} /> Activity Logs
-  </button>
-</Link>
-<Link to="/UserManagement" className="w-full">
-  <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full text-white transition">
-    <FileText size={20} /> User Management
-  </button>
-</Link>
-
-
-
-          <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full">
-            <Settings size={20} /> Settings
-          </button>
+        {/* Sidebar Navigation */}
+        <nav className="flex-1 overflow-y-auto mt-4">
+          {sidebarItems.map((item) => {
+            const isActive = location.pathname === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center gap-3 px-6 py-3 text-lg font-medium rounded-lg mx-2 my-1 transition-all duration-300
+                  ${
+                    isActive
+                      ? "bg-white text-purple-800 shadow-md"
+                      : "text-white hover:bg-white hover:text-purple-800 hover:shadow-md"
+                  }`}
+              >
+                {React.cloneElement(item.icon, { size: 20 })}
+                {item.name}
+              </Link>
+            );
+          })}
         </nav>
-        <div className="p-4 border-t border-purple-700">
-          <button className="flex items-center gap-2 p-2 rounded-lg hover:bg-purple-700 w-full">
-            <LogOut size={20} /> Logout
-          </button>
-        </div>
-      </div>
+      </aside>
 
-      {/* Main content */}
-      <div className="flex-1 p-8 overflow-auto">
-        <h1 className="text-3xl font-bold mb-6 text-gray-800">Dashboard</h1>
+      {/* Main Content */}
+      <main className="flex-1 p-8 bg-gray-50">
+        <header className="mb-8">
+          <h1 className="text-4xl font-extrabold text-purple-800">Admin Dashboard</h1>
+          <p className="text-gray-700 mt-2">
+            Manage users, announcements, reports, and system configurations all from one centralized dashboard.
+          </p>
+        </header>
 
-        {/* 🔹 Integrate Analytics component here */}
-        
-        
-<SystemMonitor/>
+        {/* Reports Section */}
+        <ReportsDashboard />
 
-        {/* Stats cards */}
-        <div  className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 mt-6">
-          <div className="bg-white rounded-2xl p-6 shadow hover:shadow-lg transition">
-            <h2 className="text-gray-500">Total Quizzes</h2>
-            <p className="text-3xl font-bold text-purple-700 mt-2">12</p>
-          </div>
-          <div className="bg-white rounded-2xl p-6 shadow hover:shadow-lg transition">
-            <h2 className="text-gray-500">Total Players</h2>
-            <p className="text-3xl font-bold text-purple-700 mt-2">45</p>
-          </div>
-          <div className="bg-white rounded-2xl p-6 shadow hover:shadow-lg transition">
-            <h2 className="text-gray-500">Active Quizzes</h2>
-            <p className="text-3xl font-bold text-purple-700 mt-2">3</p>
-          </div>
-        </div>
-
-
-
-
-        {/* Recent Activities */}
-        <div className="bg-white rounded-2xl p-6 shadow">
-          <h2 className="text-xl font-bold mb-4">Recent Activities</h2>
-          <ul className="space-y-2 text-gray-700">
-            <li>Player John joined Quiz A</li>
-            <li>Quiz B created by Admin</li>
-            <li>Player Alice completed Quiz C</li>
-            <li>Quiz D results published</li>
-          </ul>
-        </div>
-      </div>
+        {/* Dynamic Page Content */}
+        <div>{children}</div>
+      </main>
     </div>
-    
   );
 };
 
-export default AdminDashboard;
+export default AdminDashboardLayout;

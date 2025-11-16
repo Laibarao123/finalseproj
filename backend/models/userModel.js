@@ -1,4 +1,5 @@
 
+
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 
@@ -21,11 +22,17 @@ const userSchema = new mongoose.Schema(
       required: [true, "Password is required"],
       minlength: [6, "Password must be at least 6 characters long"],
     },
+    role: {
+      type: String,
+      enum: ["admin", "host", "player"], // allowed roles
+      default: "player", // default if not selected
+      required: true,
+    },
   },
   { timestamps: true }
 );
 
-// Encrypt password before saving
+// ✅ Encrypt password before saving
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
   const salt = await bcrypt.genSalt(10);
@@ -33,12 +40,12 @@ userSchema.pre("save", async function (next) {
   next();
 });
 
-// Method to compare passwords
+// ✅ Compare entered password with hashed one
 userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
-// Remove password from JSON responses
+// ✅ Remove password when returning user JSON
 userSchema.set("toJSON", {
   transform: (doc, ret) => {
     delete ret.password;

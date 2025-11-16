@@ -1,20 +1,19 @@
+
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 import {
   Search,
   User,
-  Shield,
   Edit3,
   Trash2,
   Filter,
   Plus,
   CheckCircle,
   XCircle,
-  Mail,
   X,
 } from "lucide-react";
 
-// Local Storage Key
-const LOCAL_KEY = "quiz_arena_user_management_data";
+const API_BASE = "http://localhost:4000/api/auth";
 
 const UserManagement = () => {
   const [users, setUsers] = useState([]);
@@ -22,85 +21,107 @@ const UserManagement = () => {
   const [filterRole, setFilterRole] = useState("All");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editUser, setEditUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // Load users from Local Storage
-  useEffect(() => {
-    const stored = localStorage.getItem(LOCAL_KEY);
-    if (stored) {
-      setUsers(JSON.parse(stored));
-    } else {
-      const demoUsers = [
-        { id: 1, name: "Laiba Rao", role: "Admin", email: "laiba@arena.com", active: true },
-        { id: 2, name: "Ali Khan", role: "Host", email: "ali@arena.com", active: true },
-        { id: 3, name: "Sara Ahmed", role: "Player", email: "sara@arena.com", active: true },
-        { id: 4, name: "Hamza Tariq", role: "Player", email: "hamza@arena.com", active: false },
-        { id: 5, name: "Zain Fatima", role: "Host", email: "zain@arena.com", active: true },
-      ];
-      setUsers(demoUsers);
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(demoUsers));
+  // ✅ Fetch all users
+  const fetchUsers = async () => {
+    try {
+      const res = await axios.get(`${API_BASE}/all`);
+      if (res.data.success) {
+        setUsers(res.data.users);
+      } else {
+        setUsers(res.data);
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Failed to fetch users from backend.");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    fetchUsers();
   }, []);
 
-  // Save users to LocalStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(users));
-  }, [users]);
+  // ✅ Delete user via API
+  const handleDelete = async (id) => {
+    if (window.confirm("Delete this user?")) {
+      try {
+        await axios.delete(`${API_BASE}/${id}`);
+        setUsers(users.filter((u) => u._id !== id));
+      } catch (err) {
+        console.error(err);
+        alert("Failed to delete user.");
+      }
+    }
+  };
 
-  // Filter Logic
+  // ✅ Toggle active status locally
+  const toggleActive = (id) => {
+    setUsers(
+      users.map((u) => (u._id === id ? { ...u, active: !u.active } : u))
+    );
+  };
+
+  // ✅ Add or Update user via API
+  const handleAddUser = async (userData) => {
+    try {
+      if (editUser) {
+        // Update user
+        const res = await axios.put(`${API_BASE}/${editUser._id}`, userData);
+        setUsers(users.map((u) => (u._id === editUser._id ? res.data : u)));
+      } else {
+        // Add new user (simulate ID locally if backend doesn't return it)
+        const res = await axios.post(`${API_BASE}/add`, userData);
+        setUsers([...users, res.data]);
+      }
+      setEditUser(null);
+      setIsModalOpen(false);
+    } catch (err) {
+      console.error(err);
+      alert("Failed to add/update user.");
+    }
+  };
+
+  // ✅ Filtered users
   const filteredUsers = users.filter(
     (u) =>
-      (filterRole === "All" || u.role === filterRole) &&
-      u.name.toLowerCase().includes(searchTerm.toLowerCase())
+      (filterRole === "All" || u.role?.toLowerCase() === filterRole.toLowerCase()) &&
+      u.name?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this user?")) {
-      const updated = users.filter((u) => u.id !== id);
-      setUsers(updated);
-    }
-  };
+  // ✅ Stats
+  const totalUsers = users.length;
+  const adminCount = users.filter((u) => u.role?.toLowerCase() === "admin").length;
+  const hostCount = users.filter((u) => u.role?.toLowerCase() === "host").length;
+  const playerCount = users.filter((u) => u.role?.toLowerCase() === "player").length;
 
-  const toggleActive = (id) => {
-    const updated = users.map((u) =>
-      u.id === id ? { ...u, active: !u.active } : u
+  if (loading)
+    return (
+      <div className="h-screen flex items-center justify-center text-purple-600 text-lg font-semibold">
+        Loading users...
+      </div>
     );
-    setUsers(updated);
-  };
 
-  const handleAddUser = (userData) => {
-    if (editUser) {
-      // Update existing user
-      const updated = users.map((u) =>
-        u.id === editUser.id ? { ...userData, id: u.id } : u
-      );
-      setUsers(updated);
-      setEditUser(null);
-    } else {
-      // Add new user
-      const newUser = {
-        id: users.length ? users[users.length - 1].id + 1 : 1,
-        ...userData,
-      };
-      setUsers([...users, newUser]);
-    }
-    setIsModalOpen(false);
-  };
-
-  const openEditModal = (user) => {
-    setEditUser(user);
-    setIsModalOpen(true);
-  };
+  if (error)
+    return (
+      <div className="h-screen flex items-center justify-center text-red-600 text-lg font-semibold">
+        {error}
+      </div>
+    );
 
   return (
     <div
       style={{
         minHeight: "100vh",
-        background:
-          "linear-gradient(180deg, #f9f5ff 0%, #efe5fa 50%, #e8dafa 100%)",
+        background: "linear-gradient(180deg, #f9f5ff 0%, #efe5fa 50%, #e8dafa 100%)",
         padding: "2rem",
         fontFamily: "'Poppins', sans-serif",
       }}
     >
+      {/* Header */}
       <header
         style={{
           display: "flex",
@@ -110,14 +131,7 @@ const UserManagement = () => {
           marginBottom: "2rem",
         }}
       >
-        <h1
-          style={{
-            color: "#6a1b9a",
-            fontSize: "2rem",
-            fontWeight: "700",
-            marginBottom: "0.5rem",
-          }}
-        >
+        <h1 style={{ color: "#6a1b9a", fontSize: "2rem", fontWeight: "700", marginBottom: "0.5rem" }}>
           👥 User Management
         </h1>
 
@@ -142,16 +156,8 @@ const UserManagement = () => {
         </button>
       </header>
 
-      {/* Search and Filter */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-          gap: "1rem",
-          marginBottom: "2rem",
-        }}
-      >
+      {/* Search & Filter */}
+      <div className="flex flex-wrap justify-between gap-3 mb-6">
         <div className="flex items-center bg-white shadow px-3 py-2 rounded-xl w-full md:w-1/3">
           <Search size={18} className="text-purple-600 mr-2" />
           <input
@@ -178,7 +184,7 @@ const UserManagement = () => {
         </div>
       </div>
 
-      {/* Stats Overview */}
+      {/* Stats */}
       <div
         style={{
           display: "grid",
@@ -187,38 +193,24 @@ const UserManagement = () => {
           marginBottom: "2rem",
         }}
       >
-        <StatsCard label="Total Users" value={users.length} color="#7b1fa2" />
-        <StatsCard
-          label="Active Users"
-          value={users.filter((u) => u.active).length}
-          color="#8e24aa"
-        />
-        <StatsCard
-          label="Admins"
-          value={users.filter((u) => u.role === "Admin").length}
-          color="#ab47bc"
-        />
-        <StatsCard
-          label="Hosts"
-          value={users.filter((u) => u.role === "Host").length}
-          color="#ba68c8"
-        />
-        <StatsCard
-          label="Players"
-          value={users.filter((u) => u.role === "Player").length}
-          color="#ce93d8"
-        />
+        <StatsCard label="Total Users" value={totalUsers} color="#7b1fa2" />
+        <StatsCard label="Admins" value={adminCount} color="#8e24aa" />
+        <StatsCard label="Hosts" value={hostCount} color="#ab47bc" />
+        <StatsCard label="Players" value={playerCount} color="#ba68c8" />
       </div>
 
-      {/* User Table */}
+      {/* Table */}
       <UserTable
         users={filteredUsers}
         toggleActive={toggleActive}
         handleDelete={handleDelete}
-        openEditModal={openEditModal}
+        openEditModal={(user) => {
+          setEditUser(user);
+          setIsModalOpen(true);
+        }}
       />
 
-      {/* Modal for Add/Edit */}
+      {/* Modal */}
       {isModalOpen && (
         <UserFormModal
           onClose={() => {
@@ -233,7 +225,7 @@ const UserManagement = () => {
   );
 };
 
-// 🔹 Stats Card Component
+// Stats Card
 const StatsCard = ({ label, value, color }) => (
   <div
     style={{
@@ -243,58 +235,14 @@ const StatsCard = ({ label, value, color }) => (
       textAlign: "center",
       boxShadow: "0 6px 15px rgba(120, 80, 180, 0.1)",
       borderTop: `4px solid ${color}`,
-      transition: "transform 0.3s",
     }}
-    onMouseEnter={(e) => (e.currentTarget.style.transform = "translateY(-5px)")}
-    onMouseLeave={(e) => (e.currentTarget.style.transform = "translateY(0)")}
   >
     <h3 style={{ color, fontWeight: "600", fontSize: "1.1rem" }}>{label}</h3>
-    <p style={{ fontSize: "1.6rem", color: "#4a148c", fontWeight: "700" }}>
-      {value}
-    </p>
+    <p style={{ fontSize: "1.6rem", color: "#4a148c", fontWeight: "700" }}>{value}</p>
   </div>
 );
 
-// 🔹 Role Badge
-const RoleBadge = ({ role }) => {
-  const colors = {
-    Admin: "#6a1b9a",
-    Host: "#8e24aa",
-    Player: "#ba68c8",
-  };
-  return (
-    <span
-      style={{
-        backgroundColor: colors[role],
-        color: "white",
-        padding: "0.3rem 0.6rem",
-        borderRadius: "8px",
-        fontSize: "0.85rem",
-        fontWeight: "600",
-      }}
-    >
-      {role}
-    </span>
-  );
-};
-
-// 🔹 Status Tag
-const StatusTag = ({ active }) => (
-  <span
-    style={{
-      color: active ? "#4caf50" : "#f44336",
-      fontWeight: "600",
-      display: "flex",
-      alignItems: "center",
-      gap: "0.3rem",
-    }}
-  >
-    {active ? <CheckCircle size={16} /> : <XCircle size={16} />}
-    {active ? "Active" : "Inactive"}
-  </span>
-);
-
-// 🔹 User Table
+// User Table
 const UserTable = ({ users, toggleActive, handleDelete, openEditModal }) => (
   <div
     style={{
@@ -318,17 +266,37 @@ const UserTable = ({ users, toggleActive, handleDelete, openEditModal }) => (
       </thead>
       <tbody>
         {users.map((user, idx) => (
-          <tr key={user.id} className="border-b hover:bg-purple-50 transition">
+          <tr key={user._id} className="border-b hover:bg-purple-50 transition">
             <td className="py-3">{idx + 1}</td>
             <td className="py-3 flex items-center gap-2">
               <User size={18} className="text-purple-500" /> {user.name}
             </td>
             <td className="py-3 text-gray-600">{user.email}</td>
             <td className="py-3">
-              <RoleBadge role={user.role} />
+              <span
+                className="px-3 py-1 rounded-full text-white text-sm font-semibold"
+                style={{
+                  backgroundColor:
+                    user.role?.toLowerCase() === "admin"
+                      ? "#6a1b9a"
+                      : user.role?.toLowerCase() === "host"
+                      ? "#8e24aa"
+                      : "#ba68c8",
+                }}
+              >
+                {user.role}
+              </span>
             </td>
             <td className="py-3">
-              <StatusTag active={user.active} />
+              {user.active ? (
+                <span className="text-green-600 flex items-center gap-1">
+                  <CheckCircle size={16} /> Active
+                </span>
+              ) : (
+                <span className="text-red-600 flex items-center gap-1">
+                  <XCircle size={16} /> Inactive
+                </span>
+              )}
             </td>
             <td className="py-3 text-right flex justify-end gap-3">
               <button
@@ -338,17 +306,13 @@ const UserTable = ({ users, toggleActive, handleDelete, openEditModal }) => (
                 <Edit3 size={18} />
               </button>
               <button
-                onClick={() => toggleActive(user.id)}
+                onClick={() => toggleActive(user._id)}
                 className="text-green-600 hover:text-green-800"
               >
-                {user.active ? (
-                  <XCircle size={18} />
-                ) : (
-                  <CheckCircle size={18} />
-                )}
+                {user.active ? <XCircle size={18} /> : <CheckCircle size={18} />}
               </button>
               <button
-                onClick={() => handleDelete(user.id)}
+                onClick={() => handleDelete(user._id)}
                 className="text-red-600 hover:text-red-800"
               >
                 <Trash2 size={18} />
@@ -358,7 +322,6 @@ const UserTable = ({ users, toggleActive, handleDelete, openEditModal }) => (
         ))}
       </tbody>
     </table>
-
     {users.length === 0 && (
       <p className="text-center text-gray-500 py-6">
         No users found matching your criteria.
@@ -367,7 +330,7 @@ const UserTable = ({ users, toggleActive, handleDelete, openEditModal }) => (
   </div>
 );
 
-// 🔹 Modal for Add/Edit User
+// Modal
 const UserFormModal = ({ onClose, onSubmit, user }) => {
   const [formData, setFormData] = useState(
     user || { name: "", email: "", role: "Player", active: true }
@@ -407,7 +370,6 @@ const UserFormModal = ({ onClose, onSubmit, user }) => {
           maxWidth: "400px",
           padding: "2rem",
           boxShadow: "0 8px 25px rgba(0,0,0,0.2)",
-          animation: "fadeIn 0.3s ease-in-out",
         }}
       >
         <div
@@ -486,3 +448,21 @@ const UserFormModal = ({ onClose, onSubmit, user }) => {
 };
 
 export default UserManagement;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
